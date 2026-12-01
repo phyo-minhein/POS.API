@@ -20,8 +20,45 @@ public class AppDbContext : DbContext
 
     public DbSet<SaleDetail> SaleDetails { get; set; }
 
+    public DbSet<User> Users { get; set; }
+
+    public DbSet<Role> Roles { get; set; }
+
+    public DbSet<UserRole> UserRoles { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+            entity.HasKey(user => user.Id);
+            entity.Property(user => user.UserName).HasMaxLength(100).IsRequired();
+            entity.Property(user => user.NormalizedUserName).HasMaxLength(100).IsRequired();
+            entity.HasIndex(user => user.NormalizedUserName).IsUnique();
+            entity.Property(user => user.PasswordHash).HasMaxLength(500).IsRequired();
+            entity.Property(user => user.RefreshTokenHash).HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.ToTable("Roles");
+            entity.HasKey(role => role.Id);
+            entity.Property(role => role.Name).HasMaxLength(50).IsRequired();
+            entity.HasIndex(role => role.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+            entity.ToTable("UserRoles");
+            entity.HasKey(userRole => new { userRole.UserId, userRole.RoleId });
+            entity.HasOne(userRole => userRole.User)
+                .WithMany(user => user.UserRoles)
+                .HasForeignKey(userRole => userRole.UserId);
+            entity.HasOne(userRole => userRole.Role)
+                .WithMany(role => role.UserRoles)
+                .HasForeignKey(userRole => userRole.RoleId);
+        });
+
         modelBuilder.Entity<Category>(entity =>
         {
             entity.HasKey(e => e.CatId);

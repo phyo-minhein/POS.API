@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using POS.API.Dtos.Products;
 using POS.API.Services;
 
 namespace POS.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/products")]
 public class ProductController : BaseController
 {
@@ -16,6 +18,7 @@ public class ProductController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> GetProductsPagingAsync(
         [FromQuery] ProductParamDto param,
         CancellationToken cancellationToken)
@@ -25,6 +28,7 @@ public class ProductController : BaseController
     }
 
     [HttpGet("{id:int}", Name = "GetProductById")]
+    [Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> GetProductAsync(
         int id,
         CancellationToken cancellationToken)
@@ -34,6 +38,7 @@ public class ProductController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateProductAsync(
         CreateProductRequestDto product,
         CancellationToken cancellationToken)
@@ -52,6 +57,7 @@ public class ProductController : BaseController
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateProductAsync(
         int id,
         UpdateProductRequestDto product,
@@ -62,6 +68,7 @@ public class ProductController : BaseController
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteProductAsync(
         int id,
         CancellationToken cancellationToken)

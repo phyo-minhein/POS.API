@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using POS.API.Dtos.Categories;
 using POS.API.Services;
 
 namespace POS.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/categories")]
 public class CategoryController : BaseController
 {
@@ -16,6 +18,7 @@ public class CategoryController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> GetCategoriesAsync(CancellationToken cancellationToken)
     {
         var result = await _categoryService.GetCategoriesAsync(cancellationToken);
@@ -23,6 +26,7 @@ public class CategoryController : BaseController
     }
 
     [HttpGet("{id:int}", Name = "GetCategoryById")]
+    [Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> GetCategoryAsync(
         int id,
         CancellationToken cancellationToken)
@@ -32,6 +36,7 @@ public class CategoryController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateCategoryAsync(
         CreateCategoryDto category,
         CancellationToken cancellationToken)
@@ -50,6 +55,7 @@ public class CategoryController : BaseController
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateCategoryAsync(
         int id,
         UpdateCategoryDto category,
@@ -60,6 +66,7 @@ public class CategoryController : BaseController
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteCategoryAsync(
         int id,
         CancellationToken cancellationToken)
