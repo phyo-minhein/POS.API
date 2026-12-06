@@ -1,0 +1,55 @@
+@page "/signup"
+
+<PageTitle>Sign up</PageTitle>
+
+<div class="row justify-content-center">
+    <section class="col-12 col-sm-9 col-md-7 col-xl-5">
+        <div class="bg-white border rounded-4 p-4 p-sm-5">
+            <h1 class="h3 mb-4">Create an account</h1>
+
+            <EditForm Model="model" OnValidSubmit="ShowPreviewMessage" FormName="signup">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label" for="signup-username">Username</label>
+                    <InputText id="signup-username" class="form-control" autocomplete="username"
+                               @bind-Value="model.UserName" />
+                    <ValidationMessage For="() => model.UserName" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="signup-password">Password</label>
+                    <InputText id="signup-password" class="form-control" type="password"
+                               autocomplete="new-password" @bind-Value="model.Password" />
+                    <ValidationMessage For="() => model.Password" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="signup-confirm-password">Confirm password</label>
+                    <InputText id="signup-confirm-password" class="form-control" type="password"
+                               autocomplete="new-password" @bind-Value="model.ConfirmPassword" />
+                    <ValidationMessage For="() => model.ConfirmPassword" />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Sign up</button>
+            </EditForm>
+
+            @if (showPreviewMessage)
+            {
+                <p class="text-muted mt-3 mb-0" role="status">Account registration isn’t available yet.</p>
+            }
+
+            <p class="mt-4 mb-0">Already have an account? <a href="/login">Log in</a></p>
+        </div>
+    </section>
+</div>
+
+@code {
+    private readonly SignUpFormModel model = new();
+    private bool showPreviewMessage;
+
+    private void ShowPreviewMessage()
+    {
+        showPreviewMessage = true;
+    }
+}

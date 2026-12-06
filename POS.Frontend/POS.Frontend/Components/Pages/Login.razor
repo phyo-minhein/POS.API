@@ -3,11 +3,46 @@
 <PageTitle>Login</PageTitle>
 
 <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-4">
-        <h1>Login</h1>
-        <p class="text-muted">Authentication will be added here.</p>
-        <div class="alert alert-secondary" role="status">
-            Login is planned for the authentication vertical slice.
+    <section class="col-12 col-sm-9 col-md-7 col-xl-5">
+        <div class="bg-white border rounded-4 p-4 p-sm-5">
+            <h1 class="h3 mb-4">Log in</h1>
+
+            <EditForm Model="model" OnValidSubmit="ShowPreviewMessage" FormName="login">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label" for="login-username">Username</label>
+                    <InputText id="login-username" class="form-control" autocomplete="username"
+                               @bind-Value="model.UserName" />
+                    <ValidationMessage For="() => model.UserName" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="login-password">Password</label>
+                    <InputText id="login-password" class="form-control" type="password"
+                               autocomplete="current-password" @bind-Value="model.Password" />
+                    <ValidationMessage For="() => model.Password" />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Log in</button>
+            </EditForm>
+
+            @if (showPreviewMessage)
+            {
+                <p class="text-muted mt-3 mb-0" role="status">Login isn’t connected to the API yet.</p>
+            }
+
+            <p class="mt-4 mb-0">Need an account? <a href="/signup">Sign up</a></p>
         </div>
-    </div>
+    </section>
 </div>
+
+@code {
+    private readonly LoginFormModel model = new();
+    private bool showPreviewMessage;
+
+    private void ShowPreviewMessage()
+    {
+        showPreviewMessage = true;
+    }
+}

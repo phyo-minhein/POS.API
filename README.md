@@ -17,7 +17,7 @@ Authentication, inventory-aware checkout, reporting, logging, automated tests, a
 
 ## Technology
 
-- .NET 10
+- .NET 11
 - ASP.NET Core Web API
 - Blazor Web App with Interactive Server components
 - Entity Framework Core
@@ -68,10 +68,10 @@ The code-first domain contains:
 
 Install or provide:
 
-- The .NET 10 SDK specified by `global.json`
+- The .NET 11 SDK specified by `global.json`
 - SQL Server
 - Access to a local SQL Server instance
-- Visual Studio with .NET 10 tooling, or a terminal/editor capable of running .NET projects
+- Visual Studio with .NET 11 tooling, or a terminal/editor capable of running .NET projects
 
 Check the selected SDK:
 
