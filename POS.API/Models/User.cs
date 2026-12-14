@@ -4,9 +4,13 @@ public class User
 {
     public int Id { get; set; }
 
-    public string UserName { get; set; } = string.Empty;
+    public int BusinessId { get; set; }
 
-    public string NormalizedUserName { get; set; } = string.Empty;
+    public Business Business { get; set; } = null!;
+
+    public string Email { get; set; } = string.Empty;
+
+    public string NormalizedEmail { get; set; } = string.Empty;
 
     public string PasswordHash { get; set; } = string.Empty;
 
@@ -16,5 +20,5 @@ public class User
 
     public bool IsActive { get; set; } = true;
 
-    public ICollection<UserRole> UserRoles { get; set; } = [];
+    public UserRole? UserRole { get; set; }
 }

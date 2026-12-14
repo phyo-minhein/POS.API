@@ -5,6 +5,8 @@ namespace POS.Models;
 
 public class SaleDetail
 {
+    public int BusinessId { get; set; }
+
     public int SaleId { get; set; }
 
     public int Lno { get; set; }

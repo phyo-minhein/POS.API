@@ -6,7 +6,7 @@ using POS.API.Services;
 namespace POS.API.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = BusinessAccess.Policy)]
 [Route("api/products")]
 public class ProductController : BaseController
 {

@@ -10,10 +10,18 @@ namespace POS.API.Controllers;
 public class AuthController : BaseController
 {
     private readonly AuthService _authService;
-
     public AuthController(AuthService authService)
     {
         _authService = authService;
+    }
+
+    [AllowAnonymous]
+    [HttpPost("register")]
+    public async Task<IActionResult> RegisterAsync(
+        RegisterRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        return Execute(await _authService.RegisterAsync(request, cancellationToken));
     }
 
     [AllowAnonymous]

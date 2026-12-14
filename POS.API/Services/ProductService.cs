@@ -133,6 +133,7 @@ public class ProductService
 
         var entity = new Product
         {
+            BusinessId = _db.CurrentBusinessId,
             ProductName = name,
             ProductCode = code,
             CatId = request.CategoryId,

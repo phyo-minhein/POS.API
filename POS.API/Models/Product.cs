@@ -5,6 +5,8 @@ namespace POS.Models;
 
 public class Product
 {
+    public int BusinessId { get; set; }
+
     public int ProductId { get; set; }
 
     public string ProductName { get; set; } = string.Empty;

@@ -77,15 +77,22 @@ public class SaleService
 
     public async Task<Result<SaleViewModel>> CreateSaleAsync(SaleViewModel sale)
     {
+        if (!await HasBusinessProductsAsync(sale.SaleDetails))
+        {
+            return Result<SaleViewModel>.ValidationError("One or more products do not exist in your business.");
+        }
+
         Result<SaleViewModel> model;
         var entity = new Sale
         {
+            BusinessId = _db.CurrentBusinessId,
             InvoiceNo = sale.InvoiceNo,
             Date = sale.Date,
             Amount = sale.Amount,
             SaleDetails = sale.SaleDetails
                 .Select(d => new SaleDetail
                 {
+                    BusinessId = _db.CurrentBusinessId,
                     Lno = d.Lno,
                     ProductId = d.ProductId,
                     Quantity = d.Quantity,
@@ -113,10 +120,15 @@ public class SaleService
         var entity = await _db.Sales.FirstOrDefaultAsync(x => x.SaleId == id);
         if (entity is null)
         {
-            model = Result<SaleViewModel>.ValidationError("Sale not found");
-            goto Response;
+            return Result<SaleViewModel>.NotFoundError("Sale not found");
         }
 
+        if (!await HasBusinessProductsAsync(sale.SaleDetails))
+        {
+            return Result<SaleViewModel>.ValidationError("One or more products do not exist in your business.");
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         entity.Date = sale.Date;
         entity.InvoiceNo = sale.InvoiceNo;
         entity.Amount = sale.Amount;
@@ -129,6 +141,7 @@ public class SaleService
         var details = sale.SaleDetails
             .Select(d => new SaleDetail
             {
+                BusinessId = _db.CurrentBusinessId,
                 SaleId = id,
                 Lno = d.Lno,
                 ProductId = d.ProductId,
@@ -138,24 +151,36 @@ public class SaleService
             .ToList();
         await _db.SaleDetails.AddRangeAsync(details);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         sale.SaleId = id;
         model = Result<SaleViewModel>.Success("Sale updated successfully", sale);
-
-    Response:
         return model;
     }
 
     public async Task<Result<SaleViewModel>> DeleteSaleAsync(int id)
     {
         Result<SaleViewModel> model;
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         await _db.SaleDetails
             .Where(x => x.SaleId == id)
             .ExecuteDeleteAsync();
-        await _db.Sales
+        var deleted = await _db.Sales
             .Where(x => x.SaleId == id)
             .ExecuteDeleteAsync();
+        if (deleted == 0)
+        {
+            return Result<SaleViewModel>.NotFoundError("Sale not found");
+        }
+
+        await transaction.CommitAsync();
         model = Result<SaleViewModel>.Success();
         return model;
+    }
+
+    private async Task<bool> HasBusinessProductsAsync(IEnumerable<SaleDetailViewModel> details)
+    {
+        var productIds = details.Select(detail => detail.ProductId).Distinct().ToList();
+        return await _db.Products.CountAsync(product => productIds.Contains(product.ProductId)) == productIds.Count;
     }
 }

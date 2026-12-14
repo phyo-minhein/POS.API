@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using POS.API.Services;
 using POS.API.ViewModels;
@@ -5,6 +6,7 @@ using POS.API.ViewModels;
 namespace POS.API.Controllers
 {
     [ApiController]
+    [Authorize(Policy = BusinessAccess.Policy)]
     [Route("api/[controller]")]
     public class SaleController : BaseController
     {

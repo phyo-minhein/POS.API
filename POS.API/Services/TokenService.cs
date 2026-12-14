@@ -17,14 +17,15 @@ public class TokenService
         _configuration = configuration;
     }
 
-    public string CreateAccessToken(User user, IReadOnlyCollection<string> roles, out DateTime expiresAtUtc)
+    public string CreateAccessToken(User user, string roleName, out DateTime expiresAtUtc)
     {
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(ClaimTypes.Name, user.UserName)
+            new(ClaimTypes.Name, user.Email),
+            new(ClaimTypes.Role, roleName),
+            new(BusinessAccess.Claim, user.BusinessId.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };
-        claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
         expiresAtUtc = DateTime.UtcNow.AddMinutes(
             _configuration.GetValue<int>("Jwt:ExpirationMinutes"));
@@ -51,17 +52,17 @@ public class TokenService
 
     public LoginResponseDto CreateTokenResponse(
         User user,
-        IReadOnlyCollection<string> roles,
+        string roleName,
         string refreshToken)
     {
-        var accessToken = CreateAccessToken(user, roles, out var expiresAtUtc);
+        var accessToken = CreateAccessToken(user, roleName, out var expiresAtUtc);
         return new LoginResponseDto
         {
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             ExpiresAtUtc = expiresAtUtc,
-            UserName = user.UserName,
-            Roles = [.. roles]
+            Email = user.Email,
+            Role = roleName
         };
     }
 }

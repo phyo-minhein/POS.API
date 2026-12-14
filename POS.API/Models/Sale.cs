@@ -5,6 +5,8 @@ namespace POS.Models;
 
 public class Sale
 {
+    public int BusinessId { get; set; }
+
     public int SaleId { get; set; }
 
     public DateTime Date { get; set; }

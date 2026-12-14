@@ -80,6 +80,7 @@ public class CategoryService
 
         var entity = new Category
         {
+            BusinessId = _db.CurrentBusinessId,
             CatName = name
         };
 
