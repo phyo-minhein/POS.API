@@ -1,5 +1,6 @@
 @page "/signup"
 @layout AuthLayout
+@inject AuthClient AuthClient
 
 <PageTitle>Sign up</PageTitle>
 
@@ -8,55 +9,61 @@
         <div>
             <h1 class="h3 mb-4">Register your business</h1>
 
-            <EditForm Model="Model" FormName="signup">
+            <EditForm Model="Model" OnValidSubmit="RegisterAsync" FormName="signup">
                 <DataAnnotationsValidator />
+
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@errorMessage</div>
+                }
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-email">Email</label>
-                    <input id="signup-email" name="Model.Email" class="form-control" type="email"
-                           autocomplete="username" value="@Model.Email" />
+                    <InputText id="signup-email" class="form-control" type="email"
+                               autocomplete="username" @bind-Value="Model.Email" />
                     <ValidationMessage For="() => Model.Email" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-password">Password</label>
-                    <input id="signup-password" name="Model.Password" class="form-control" type="password"
-                           autocomplete="new-password" />
+                    <InputText id="signup-password" class="form-control" type="password"
+                               autocomplete="new-password" @bind-Value="Model.Password" />
                     <ValidationMessage For="() => Model.Password" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-confirm-password">Confirm password</label>
-                    <input id="signup-confirm-password" name="Model.ConfirmPassword" class="form-control"
-                           type="password" autocomplete="new-password" />
+                    <InputText id="signup-confirm-password" class="form-control" type="password"
+                               autocomplete="new-password" @bind-Value="Model.ConfirmPassword" />
                     <ValidationMessage For="() => Model.ConfirmPassword" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-business">Business name</label>
-                    <input id="signup-business" name="Model.BusinessName" class="form-control"
-                           autocomplete="organization" value="@Model.BusinessName" />
+                    <InputText id="signup-business" class="form-control"
+                               autocomplete="organization" @bind-Value="Model.BusinessName" />
                     <ValidationMessage For="() => Model.BusinessName" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-address">Business address</label>
-                    <input id="signup-address" name="Model.Address" class="form-control"
-                           autocomplete="street-address" value="@Model.Address" />
+                    <InputText id="signup-address" class="form-control"
+                               autocomplete="street-address" @bind-Value="Model.Address" />
                     <ValidationMessage For="() => Model.Address" />
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label" for="signup-phone">Business phone</label>
-                    <input id="signup-phone" name="Model.PhoneNumber" class="form-control" type="tel"
-                           autocomplete="tel" value="@Model.PhoneNumber" />
+                    <InputText id="signup-phone" class="form-control" type="tel"
+                               autocomplete="tel" @bind-Value="Model.PhoneNumber" />
                     <ValidationMessage For="() => Model.PhoneNumber" />
                 </div>
 
-                <button type="button" class="btn btn-primary w-100" disabled>Register business</button>
+                <button type="submit" class="btn btn-primary w-100"
+                        disabled="@(!RendererInfo.IsInteractive || isRegistering)">
+                    @(isRegistering ? "Registering..." : "Register business")
+                </button>
             </EditForm>
-
-            <p class="text-muted mt-3 mb-0">Business registration will be connected in a later step.</p>
 
             <p class="mt-4 mb-0">Already have an account? <a href="/">Log in</a></p>
         </div>
@@ -65,4 +72,37 @@
 
 @code {
     private SignUpFormModel Model { get; } = new();
+    private string? errorMessage;
+    private bool isRegistering;
+
+    private async Task RegisterAsync()
+    {
+        if (isRegistering)
+        {
+            return;
+        }
+
+        isRegistering = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await AuthClient.RegisterAsync(Model);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.Message;
+                return;
+            }
+
+            Navigation.NavigateTo("/login");
+        }
+        catch (ApiException exception)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isRegistering = false;
+        }
+    }
 }

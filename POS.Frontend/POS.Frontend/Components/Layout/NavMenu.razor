@@ -6,7 +6,7 @@
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+<div class="nav-scrollable" onclick="if (event.target.closest('a')) document.querySelector('.navbar-toggler').click()">
     <nav class="nav flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="dashboard" Match="NavLinkMatch.All">
@@ -43,6 +43,41 @@
                 <span class="nav-icon" aria-hidden="true">♙</span> User accounts
             </NavLink>
         </div>
+        <div class="nav-item px-3">
+            <button type="button" class="nav-link px-3" @onclick="LogOutAsync" disabled="@isLoggingOut">
+                @(isLoggingOut ? "Logging out..." : "Log out")
+            </button>
+            @if (logoutError is not null)
+            {
+                <p class="alert alert-danger mt-2 mb-0" role="alert">@logoutError</p>
+            }
+        </div>
     </nav>
 </div>
+
+@inject AccessTokenService AccessTokenService
+
+@code {
+    private bool isLoggingOut;
+    private string? logoutError;
+
+    private async Task LogOutAsync()
+    {
+        isLoggingOut = true;
+        logoutError = null;
+
+        try
+        {
+            await AccessTokenService.LogOutAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            logoutError = exception.Message;
+        }
+        finally
+        {
+            isLoggingOut = false;
+        }
+    }
+}
 

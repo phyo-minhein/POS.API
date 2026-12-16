@@ -17,6 +17,21 @@ public class AuthClient : ApiClientBase
             },
             cancellationToken);
 
+    public Task<Result<bool>> RegisterAsync(SignUpFormModel model, CancellationToken cancellationToken = default) =>
+        SendAsync<bool>(
+            new HttpRequestMessage(HttpMethod.Post, "api/auth/register")
+            {
+                Content = JsonContent.Create(new
+                {
+                    model.Email,
+                    model.Password,
+                    model.BusinessName,
+                    model.Address,
+                    model.PhoneNumber
+                })
+            },
+            cancellationToken);
+
     public Task<Result<LoginModel>> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default) =>
         SendAsync<LoginModel>(
             new HttpRequestMessage(HttpMethod.Post, "api/auth/refresh-token")

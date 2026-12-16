@@ -12,6 +12,7 @@ public class AccessTokenService
     private readonly NavigationManager _navigation;
     private Task<string>? _refreshTask;
     private LoginModel? _refreshingAuthInfo;
+    private bool _isLoggingOut;
 
     public AccessTokenService(AuthInfoStore authInfoStore, AuthClient authClient, NavigationManager navigation)
     {
@@ -25,7 +26,7 @@ public class AccessTokenService
         cancellationToken.ThrowIfCancellationRequested();
 
         var authInfo = _authInfoStore.AuthInfo;
-        if (authInfo is null || string.IsNullOrWhiteSpace(authInfo.AccessToken))
+        if (_isLoggingOut || authInfo is null || string.IsNullOrWhiteSpace(authInfo.AccessToken))
         {
             throw new ApiException("Please log in to continue.", HttpStatusCode.Unauthorized);
         }
@@ -45,6 +46,37 @@ public class AccessTokenService
         return _refreshTask.WaitAsync(cancellationToken);
     }
 
+    public async Task LogOutAsync()
+    {
+        if (_isLoggingOut)
+        {
+            return;
+        }
+
+        _isLoggingOut = true;
+        try
+        {
+            if (_refreshTask is { IsCompleted: false } refreshTask)
+            {
+                try
+                {
+                    await refreshTask;
+                }
+                catch (ApiException)
+                {
+                    // Logout still clears storage if refresh could not finish.
+                }
+            }
+
+            await _authInfoStore.ClearAsync();
+            _navigation.NavigateTo("/login", replace: true);
+        }
+        finally
+        {
+            _isLoggingOut = false;
+        }
+    }
+
     private async Task<string> RefreshAccessTokenAsync(LoginModel authInfo)
     {
         try
@@ -52,7 +84,7 @@ public class AccessTokenService
             var result = string.IsNullOrWhiteSpace(authInfo.RefreshToken)
                 ? null
                 : await _authClient.RefreshTokenAsync(authInfo.RefreshToken);
-            if (_authInfoStore.AuthInfo != authInfo)
+            if (_isLoggingOut || _authInfoStore.AuthInfo != authInfo)
             {
                 throw new ApiException("Your login changed. Please try again.");
             }
@@ -60,7 +92,11 @@ public class AccessTokenService
             if (result is null || result.IsValidationError)
             {
                 await _authInfoStore.ClearAsync();
-                _navigation.NavigateTo("/login", replace: true);
+                if (!_isLoggingOut)
+                {
+                    _navigation.NavigateTo("/login", replace: true);
+                }
+
                 throw new ApiException("Your session expired. Please log in again.", HttpStatusCode.Unauthorized);
             }
 
@@ -80,6 +116,11 @@ public class AccessTokenService
             }
 
             await _authInfoStore.SaveAsync(refreshedAuthInfo);
+            if (_isLoggingOut)
+            {
+                throw new ApiException("Please log in to continue.", HttpStatusCode.Unauthorized);
+            }
+
             return refreshedAuthInfo.AccessToken;
         }
         catch (InvalidOperationException exception)
