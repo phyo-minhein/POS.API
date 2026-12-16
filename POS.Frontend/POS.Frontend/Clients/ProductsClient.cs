@@ -2,12 +2,13 @@ using System.Globalization;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http;
 using POS.Frontend.Models;
+using POS.Frontend.Services;
 
 namespace POS.Frontend.Clients;
 
 public class ProductsClient : ApiClientBase
 {
-    public ProductsClient(HttpClient httpClient) : base(httpClient)
+    public ProductsClient(HttpClient httpClient, AuthInfoStore authInfoStore) : base(httpClient, authInfoStore)
     {
     }
 

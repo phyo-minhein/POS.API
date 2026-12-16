@@ -1,11 +1,14 @@
 using POS.Frontend.Components;
 using POS.Frontend.Clients;
+using POS.Frontend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped<CommonFunctionsService>();
+builder.Services.AddScoped<AuthInfoStore>();
 
 var apiBaseUrl = builder.Configuration["ApiBaseUrl"];
 
@@ -21,6 +24,7 @@ void ConfigureApiClient(HttpClient client)
     client.Timeout = TimeSpan.FromSeconds(10);
 }
 
+builder.Services.AddHttpClient<AuthClient>(ConfigureApiClient);
 builder.Services.AddHttpClient<CategoriesClient>(ConfigureApiClient);
 builder.Services.AddHttpClient<ProductsClient>(ConfigureApiClient);
 

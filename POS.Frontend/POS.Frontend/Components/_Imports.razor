@@ -3,14 +3,16 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
-@using static Microsoft.AspNetCore.Components.Web.RenderMode
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @using Microsoft.JSInterop
 @using POS.Frontend
+@using POS.Frontend.Clients
 @using POS.Frontend.Components
 @using POS.Frontend.Components.Layout
-@using POS.Frontend.Clients
 @using POS.Frontend.Models
+@using POS.Frontend.Services
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
 @inject ProductsClient ProductsClient
 @inject CategoriesClient CategoriesClient
 @inject NavigationManager Navigation
+@inject CommonFunctionsService ComFn

@@ -1,11 +1,12 @@
 using System.Net.Http.Json;
 using POS.Frontend.Models;
+using POS.Frontend.Services;
 
 namespace POS.Frontend.Clients;
 
 public class CategoriesClient : ApiClientBase
 {
-    public CategoriesClient(HttpClient httpClient) : base(httpClient)
+    public CategoriesClient(HttpClient httpClient, AuthInfoStore authInfoStore) : base(httpClient, authInfoStore)
     {
     }
 

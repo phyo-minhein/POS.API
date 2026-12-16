@@ -1,16 +1,21 @@
 using System.Net.Http.Json;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using POS.Frontend.Models;
+using POS.Frontend.Services;
 
 namespace POS.Frontend.Clients;
 
 public abstract class ApiClientBase
 {
     private readonly HttpClient _httpClient;
+    private readonly AuthInfoStore? _authInfoStore;
 
-    protected ApiClientBase(HttpClient httpClient)
+    protected ApiClientBase(HttpClient httpClient, AuthInfoStore? authInfoStore = null)
     {
         _httpClient = httpClient;
+        _authInfoStore = authInfoStore;
     }
 
     protected async Task<Result<T>> SendAsync<T>(
@@ -19,6 +24,17 @@ public abstract class ApiClientBase
     {
         using (request)
         {
+            if (_authInfoStore is not null)
+            {
+                var authInfo = _authInfoStore.AuthInfo;
+                if (string.IsNullOrWhiteSpace(authInfo?.AccessToken))
+                {
+                    throw new ApiException("Please log in to continue.", HttpStatusCode.Unauthorized);
+                }
+
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
+            }
+
             HttpResponseMessage response;
 
             try
@@ -40,6 +56,16 @@ public abstract class ApiClientBase
 
             using (response)
             {
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    throw new ApiException("Please log in to continue.", response.StatusCode);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    throw new ApiException("You don’t have permission to do that.", response.StatusCode);
+                }
+
                 Result<T>? result;
 
                 try

@@ -1,55 +1,68 @@
 @page "/signup"
+@layout AuthLayout
 
 <PageTitle>Sign up</PageTitle>
 
 <div class="row justify-content-center">
-    <section class="col-12 col-sm-9 col-md-7 col-xl-5">
-        <div class="bg-white border rounded-4 p-4 p-sm-5">
-            <h1 class="h3 mb-4">Create an account</h1>
+    <section class="col-12">
+        <div>
+            <h1 class="h3 mb-4">Register your business</h1>
 
-            <EditForm Model="model" OnValidSubmit="ShowPreviewMessage" FormName="signup">
+            <EditForm Model="Model" FormName="signup">
                 <DataAnnotationsValidator />
 
                 <div class="mb-3">
-                    <label class="form-label" for="signup-username">Username</label>
-                    <InputText id="signup-username" class="form-control" autocomplete="username"
-                               @bind-Value="model.UserName" />
-                    <ValidationMessage For="() => model.UserName" />
+                    <label class="form-label" for="signup-email">Email</label>
+                    <input id="signup-email" name="Model.Email" class="form-control" type="email"
+                           autocomplete="username" value="@Model.Email" />
+                    <ValidationMessage For="() => Model.Email" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label" for="signup-password">Password</label>
-                    <InputText id="signup-password" class="form-control" type="password"
-                               autocomplete="new-password" @bind-Value="model.Password" />
-                    <ValidationMessage For="() => model.Password" />
+                    <input id="signup-password" name="Model.Password" class="form-control" type="password"
+                           autocomplete="new-password" />
+                    <ValidationMessage For="() => Model.Password" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="signup-confirm-password">Confirm password</label>
+                    <input id="signup-confirm-password" name="Model.ConfirmPassword" class="form-control"
+                           type="password" autocomplete="new-password" />
+                    <ValidationMessage For="() => Model.ConfirmPassword" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="signup-business">Business name</label>
+                    <input id="signup-business" name="Model.BusinessName" class="form-control"
+                           autocomplete="organization" value="@Model.BusinessName" />
+                    <ValidationMessage For="() => Model.BusinessName" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="signup-address">Business address</label>
+                    <input id="signup-address" name="Model.Address" class="form-control"
+                           autocomplete="street-address" value="@Model.Address" />
+                    <ValidationMessage For="() => Model.Address" />
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label" for="signup-confirm-password">Confirm password</label>
-                    <InputText id="signup-confirm-password" class="form-control" type="password"
-                               autocomplete="new-password" @bind-Value="model.ConfirmPassword" />
-                    <ValidationMessage For="() => model.ConfirmPassword" />
+                    <label class="form-label" for="signup-phone">Business phone</label>
+                    <input id="signup-phone" name="Model.PhoneNumber" class="form-control" type="tel"
+                           autocomplete="tel" value="@Model.PhoneNumber" />
+                    <ValidationMessage For="() => Model.PhoneNumber" />
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100">Sign up</button>
+                <button type="button" class="btn btn-primary w-100" disabled>Register business</button>
             </EditForm>
 
-            @if (showPreviewMessage)
-            {
-                <p class="text-muted mt-3 mb-0" role="status">Account registration isn’t available yet.</p>
-            }
+            <p class="text-muted mt-3 mb-0">Business registration will be connected in a later step.</p>
 
-            <p class="mt-4 mb-0">Already have an account? <a href="/login">Log in</a></p>
+            <p class="mt-4 mb-0">Already have an account? <a href="/">Log in</a></p>
         </div>
     </section>
 </div>
 
 @code {
-    private readonly SignUpFormModel model = new();
-    private bool showPreviewMessage;
-
-    private void ShowPreviewMessage()
-    {
-        showPreviewMessage = true;
-    }
+    private SignUpFormModel Model { get; } = new();
 }

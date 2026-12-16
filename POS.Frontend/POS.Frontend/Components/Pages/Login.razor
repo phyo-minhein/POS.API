@@ -1,48 +1,89 @@
+@page "/"
 @page "/login"
+@layout AuthLayout
+@inject AuthClient AuthClient
+@inject AuthInfoStore AuthInfoStore
 
 <PageTitle>Login</PageTitle>
 
 <div class="row justify-content-center">
-    <section class="col-12 col-sm-9 col-md-7 col-xl-5">
-        <div class="bg-white border rounded-4 p-4 p-sm-5">
+    <section class="col-12">
+        <div>
             <h1 class="h3 mb-4">Log in</h1>
 
-            <EditForm Model="model" OnValidSubmit="ShowPreviewMessage" FormName="login">
+            <EditForm Model="Model" OnValidSubmit="LoginAsync" FormName="login">
                 <DataAnnotationsValidator />
 
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@errorMessage</div>
+                }
+
                 <div class="mb-3">
-                    <label class="form-label" for="login-username">Username</label>
-                    <InputText id="login-username" class="form-control" autocomplete="username"
-                               @bind-Value="model.UserName" />
-                    <ValidationMessage For="() => model.UserName" />
+                    <label class="form-label" for="login-email">Email</label>
+                    <InputText id="login-email" class="form-control" type="email"
+                               autocomplete="username" @bind-Value="Model.Email" />
+                    <ValidationMessage For="() => Model.Email" />
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label" for="login-password">Password</label>
                     <InputText id="login-password" class="form-control" type="password"
-                               autocomplete="current-password" @bind-Value="model.Password" />
-                    <ValidationMessage For="() => model.Password" />
+                               autocomplete="current-password" @bind-Value="Model.Password" />
+                    <ValidationMessage For="() => Model.Password" />
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100">Log in</button>
+                <button type="submit" class="btn btn-primary w-100"
+                        disabled="@(!RendererInfo.IsInteractive || isLoggingIn)">
+                    @(isLoggingIn ? "Logging in..." : "Log in")
+                </button>
             </EditForm>
 
-            @if (showPreviewMessage)
-            {
-                <p class="text-muted mt-3 mb-0" role="status">Login isn’t connected to the API yet.</p>
-            }
-
-            <p class="mt-4 mb-0">Need an account? <a href="/signup">Sign up</a></p>
+            <p class="mt-4 mb-0">New business? <a href="/signup">Register your business</a></p>
         </div>
     </section>
 </div>
 
 @code {
-    private readonly LoginFormModel model = new();
-    private bool showPreviewMessage;
+    private LoginFormModel Model { get; } = new();
+    private string? errorMessage;
+    private bool isLoggingIn;
 
-    private void ShowPreviewMessage()
+    private async Task LoginAsync()
     {
-        showPreviewMessage = true;
+        if (isLoggingIn)
+        {
+            return;
+        }
+
+        isLoggingIn = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await AuthClient.LoginAsync(Model);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.Message;
+                return;
+            }
+
+            if (result.Data is not { } authInfo) //if result.Data is null
+            {
+                errorMessage = "The API did not return login details.";
+                return;
+            }
+
+            await AuthInfoStore.SaveAsync(authInfo);
+            Navigation.NavigateTo("/dashboard");
+        }
+        catch (Exception exception) when (exception is ApiException or InvalidOperationException)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoggingIn = false;
+        }
     }
 }

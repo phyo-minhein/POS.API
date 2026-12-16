@@ -1,6 +1,53 @@
 ﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        @if (IsPublicPage(routeData.PageType) || !string.IsNullOrWhiteSpace(AuthInfoStore.AuthInfo?.AccessToken))
+        {
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        }
+        else if (!isSessionRestored)
+        {
+            <p class="m-3" role="status">Restoring your session...</p>
+        }
+        else if (restoreError is not null)
+        {
+            <p class="alert alert-danger m-3" role="alert">@restoreError</p>
+            <a class="m-3" href="/login">Go to login</a>
+        }
+        else
+        {
+            <RedirectToLogin />
+        }
     </Found>
 </Router>
+
+@inject AuthInfoStore AuthInfoStore
+
+@code {
+    private bool isSessionRestored;
+    private string? restoreError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                await AuthInfoStore.RestoreAsync();
+            }
+            catch (InvalidOperationException exception)
+            {
+                restoreError = exception.Message;
+            }
+
+            isSessionRestored = true;
+            StateHasChanged();
+        }
+    }
+
+    private static bool IsPublicPage(Type pageType) =>
+        pageType == typeof(Pages.Login) ||
+        pageType == typeof(Pages.SignUp) ||
+        pageType == typeof(Pages.Error) ||
+        pageType == typeof(Pages.NotFound);
+}
