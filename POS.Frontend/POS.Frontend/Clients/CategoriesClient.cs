@@ -6,7 +6,7 @@ namespace POS.Frontend.Clients;
 
 public class CategoriesClient : ApiClientBase
 {
-    public CategoriesClient(HttpClient httpClient, AuthInfoStore authInfoStore) : base(httpClient, authInfoStore)
+    public CategoriesClient(HttpClient httpClient, AccessTokenService accessTokenService) : base(httpClient, accessTokenService)
     {
     }
 

@@ -10,12 +10,12 @@ namespace POS.Frontend.Clients;
 public abstract class ApiClientBase
 {
     private readonly HttpClient _httpClient;
-    private readonly AuthInfoStore? _authInfoStore;
+    private readonly AccessTokenService? _accessTokenService;
 
-    protected ApiClientBase(HttpClient httpClient, AuthInfoStore? authInfoStore = null)
+    protected ApiClientBase(HttpClient httpClient, AccessTokenService? accessTokenService = null)
     {
         _httpClient = httpClient;
-        _authInfoStore = authInfoStore;
+        _accessTokenService = accessTokenService;
     }
 
     protected async Task<Result<T>> SendAsync<T>(
@@ -24,15 +24,10 @@ public abstract class ApiClientBase
     {
         using (request)
         {
-            if (_authInfoStore is not null)
+            if (_accessTokenService is not null)
             {
-                var authInfo = _authInfoStore.AuthInfo;
-                if (string.IsNullOrWhiteSpace(authInfo?.AccessToken))
-                {
-                    throw new ApiException("Please log in to continue.", HttpStatusCode.Unauthorized);
-                }
-
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
+                var accessToken = await _accessTokenService.GetAccessTokenAsync(cancellationToken);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             HttpResponseMessage response;

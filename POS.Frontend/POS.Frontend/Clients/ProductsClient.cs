@@ -8,7 +8,7 @@ namespace POS.Frontend.Clients;
 
 public class ProductsClient : ApiClientBase
 {
-    public ProductsClient(HttpClient httpClient, AuthInfoStore authInfoStore) : base(httpClient, authInfoStore)
+    public ProductsClient(HttpClient httpClient, AccessTokenService accessTokenService) : base(httpClient, accessTokenService)
     {
     }
 

@@ -9,6 +9,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<CommonFunctionsService>();
 builder.Services.AddScoped<AuthInfoStore>();
+builder.Services.AddScoped<AccessTokenService>();
 
 var apiBaseUrl = builder.Configuration["ApiBaseUrl"];
 

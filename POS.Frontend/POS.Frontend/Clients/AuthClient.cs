@@ -16,4 +16,12 @@ public class AuthClient : ApiClientBase
                 Content = JsonContent.Create(model)
             },
             cancellationToken);
+
+    public Task<Result<LoginModel>> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default) =>
+        SendAsync<LoginModel>(
+            new HttpRequestMessage(HttpMethod.Post, "api/auth/refresh-token")
+            {
+                Content = JsonContent.Create(new { refreshToken })
+            },
+            cancellationToken);
 }
