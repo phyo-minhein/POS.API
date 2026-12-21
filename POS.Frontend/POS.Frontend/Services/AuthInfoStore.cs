@@ -17,6 +17,7 @@ public class AuthInfoStore
     }
 
     public LoginModel? AuthInfo { get; private set; }
+    public bool IsAdmin => AuthInfo?.Role == "Admin";
 
     public async Task RestoreAsync()
     {

@@ -1,0 +1,7 @@
+.account-role ::deep select {
+    cursor: pointer;
+}
+
+.account-role ::deep select:disabled {
+    cursor: not-allowed;
+}

@@ -2,8 +2,19 @@
     <Found Context="routeData">
         @if (IsPublicPage(routeData.PageType) || !string.IsNullOrWhiteSpace(AuthInfoStore.AuthInfo?.AccessToken))
         {
-            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            @if (RequiresAdmin(routeData.PageType) && !AuthInfoStore.IsAdmin)
+            {
+                <LayoutView Layout="typeof(Layout.MainLayout)">
+                    <h1>Access denied</h1>
+                    <p>Only admins can manage user accounts.</p>
+                    <a href="/dashboard">Back to dashboard</a>
+                </LayoutView>
+            }
+            else
+            {
+                <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+                <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            }
         }
         else if (!isSessionRestored)
         {
@@ -50,4 +61,7 @@
         pageType == typeof(Pages.SignUp) ||
         pageType == typeof(Pages.Error) ||
         pageType == typeof(Pages.NotFound);
+
+    private static bool RequiresAdmin(Type pageType) =>
+        pageType == typeof(Pages.Accounts) || pageType == typeof(Pages.NewAccount);
 }

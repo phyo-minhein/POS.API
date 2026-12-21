@@ -1,10 +1,98 @@
 @page "/accounts"
+@inject AccountsClient AccountsClient
 
 <PageTitle>User accounts</PageTitle>
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <h1 class="mb-0">User accounts</h1>
-    <a class="btn btn-primary" href="/accounts/new">Add account</a>
+<div class="list-page">
+    <header class="page-heading">
+        <div>
+            <h1>User accounts</h1>
+            <p>Manage who can sign in to this business.</p>
+        </div>
+        <a class="primary-action" href="/accounts/new">
+            <span aria-hidden="true">+</span>
+            Add account
+        </a>
+    </header>
+
+    @if (isLoading)
+    {
+        <section class="state-card" role="status">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span>Loading user accounts...</span>
+        </section>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="alert-message error" role="alert">@errorMessage</div>
+    }
+    else if (accounts.Count == 0)
+    {
+        <section class="empty-card">
+            <span class="empty-icon" aria-hidden="true">♙</span>
+            <h2>No user accounts yet</h2>
+            <a class="primary-action mt-3" href="/accounts/new">Add account</a>
+        </section>
+    }
+    else
+    {
+        <section class="list-card">
+            <div class="list-card-heading">
+                <h2>All accounts</h2>
+                <span>@accounts.Count @(accounts.Count == 1 ? "account" : "accounts")</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="list-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Email</th>
+                            <th scope="col">Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var account in accounts)
+                        {
+                            <tr @key="account.Email">
+                                <td class="account-email"><strong>@account.Email</strong></td>
+                                <td>@account.Role</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 </div>
 
-<p class="text-muted">The account list will be connected in a later step.</p>
+@code {
+    private List<AccountModel> accounts = [];
+    private string? errorMessage;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await AccountsClient.GetAccountsAsync();
+            if (result.IsSuccess && result.Data is { } data)
+            {
+                accounts = data;
+            }
+            else
+            {
+                errorMessage = string.IsNullOrWhiteSpace(result.Message)
+                    ? "Could not load user accounts."
+                    : result.Message;
+            }
+        }
+        catch (ApiException exception)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

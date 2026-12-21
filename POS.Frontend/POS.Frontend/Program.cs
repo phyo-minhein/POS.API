@@ -26,6 +26,7 @@ void ConfigureApiClient(HttpClient client)
 }
 
 builder.Services.AddHttpClient<AuthClient>(ConfigureApiClient);
+builder.Services.AddHttpClient<AccountsClient>(ConfigureApiClient);
 builder.Services.AddHttpClient<CategoriesClient>(ConfigureApiClient);
 builder.Services.AddHttpClient<ProductsClient>(ConfigureApiClient);
 

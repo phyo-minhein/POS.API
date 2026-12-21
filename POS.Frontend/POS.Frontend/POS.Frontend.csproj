@@ -13,4 +13,9 @@
     <Folder Include="wwwroot\js\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Components/Pages/Categories.razor.css;Components/Pages/Accounts.razor.css" CssScope="pos-list" />
+    <None Update="Components/Pages/EditCategory.razor.css;Components/Pages/NewAccount.razor.css" CssScope="pos-entry" />
+  </ItemGroup>
+
 </Project>
