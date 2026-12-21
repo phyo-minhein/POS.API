@@ -1,11 +1,297 @@
 @page "/checkout"
+@implements IDisposable
 
 <PageTitle>Checkout</PageTitle>
 
-<div class="d-flex align-items-start justify-content-between gap-3">
-    <div>
+<div class="list-page">
+    <header class="page-heading">
         <h1>Checkout</h1>
-        <p class="text-muted">Product selection, cart totals, and sale completion will be built here.</p>
+    </header>
+
+    <div class="checkout-grid">
+        <section class="list-card">
+            <div class="list-card-heading">
+                <h2>Products</h2>
+                <span>Select a product to add it to the cart.</span>
+            </div>
+
+            <form class="checkout-search" @onsubmit="ApplyFiltersAsync" @onsubmit:preventDefault="true">
+                <label for="checkout-search">Search products</label>
+                <div class="checkout-search-controls">
+                    <input id="checkout-search" class="checkout-input" type="search" maxlength="100"
+                           placeholder="Search by name or code" @bind="searchText" disabled="@isLoading" />
+                    <button type="submit" class="primary-action" disabled="@isLoading">Search</button>
+                </div>
+
+                <label class="checkout-category-label" for="checkout-category">Category</label>
+                <select id="checkout-category" class="checkout-input checkout-category"
+                        disabled="@(isLoading || isLoadingCategories || categoryErrorMessage is not null)"
+                        @bind="param.CategoryId" @bind:after="ApplyFiltersAsync">
+                    <option value="">All categories</option>
+                    @foreach (var category in categories)
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </select>
+                @if (categoryErrorMessage is not null)
+                {
+                    <div class="checkout-category-error alert-message error" role="alert">
+                        <span>@categoryErrorMessage</span>
+                        <button type="button" class="text-button" @onclick="LoadCategoriesAsync">Try again</button>
+                    </div>
+                }
+            </form>
+
+            @if (isLoading)
+            {
+                <div class="checkout-loading" role="status">
+                    <span class="loading-spinner" aria-hidden="true"></span>
+                    <span>Loading products...</span>
+                </div>
+            }
+            else if (errorMessage is not null)
+            {
+                <div class="checkout-error alert-message error" role="alert">
+                    <span>@errorMessage</span>
+                    <button type="button" class="text-button" @onclick="LoadProductsAsync">Try again</button>
+                </div>
+            }
+            else if (productsPage.Items.Count == 0)
+            {
+                <p class="checkout-empty">@(param.CategoryId.HasValue || !string.IsNullOrWhiteSpace(param.Search) ? "No matching products." : "No products yet.")</p>
+            }
+            else
+            {
+                <div class="table-wrapper">
+                    <table class="list-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in productsPage.Items)
+                            {
+                                var quantity = FindCartLine(product.Id)?.Quantity ?? 0;
+                                var canAdd = quantity < product.StockQuantity;
+                                <tr @key="product.Id" class="@(canAdd ? "checkout-product-row" : null)"
+                                    @onclick="() => AddProduct(product)">
+                                    <td>
+                                        <button type="button" class="checkout-product-name" disabled="@(!canAdd)"
+                                                @onclick="() => AddProduct(product)" @onclick:stopPropagation="true">
+                                            @product.Name
+                                        </button>
+                                        <small>@product.Code</small>
+                                    </td>
+                                    <td>@FormatMoney(product.Price)</td>
+                                    <td>@(product.StockQuantity > 0 ? $"{product.StockQuantity} in stock" : "Out of stock")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (productsPage.TotalPages > 1)
+                {
+                    <div class="checkout-pagination">
+                        <button type="button" class="secondary-action" disabled="@(productsPage.Page <= 1)"
+                                @onclick="() => ChangePageAsync(-1)">Previous</button>
+                        <span>Page @productsPage.Page of @productsPage.TotalPages</span>
+                        <button type="button" class="secondary-action" disabled="@(productsPage.Page >= productsPage.TotalPages)"
+                                @onclick="() => ChangePageAsync(1)">Next</button>
+                    </div>
+                }
+            }
+        </section>
+
+        <section class="list-card">
+            <div class="list-card-heading">
+                <h2>Cart</h2>
+                @if (cart.Count > 0)
+                {
+                    <button type="button" class="text-button" @onclick="cart.Clear">Clear cart</button>
+                }
+            </div>
+
+            @if (cart.Count == 0)
+            {
+                <p class="checkout-empty">Add a product to start a sale.</p>
+            }
+            else
+            {
+                <ul class="cart-list">
+                    @foreach (var line in cart)
+                    {
+                        <li class="cart-item" @key="line.Product.Id">
+                            <div class="cart-item-heading">
+                                <strong>@line.Product.Name</strong>
+                                <strong>@FormatMoney(line.Total)</strong>
+                            </div>
+                            <div class="cart-item-actions">
+                                <label class="cart-quantity">
+                                    Quantity
+                                    <input class="checkout-input" type="number" min="1"
+                                           max="@Math.Max(1, line.Product.StockQuantity)"
+                                           @bind:get="line.Quantity" @bind:set="quantity => SetQuantity(line, quantity)" />
+                                </label>
+                                <span>@FormatMoney(line.Product.Price) each</span>
+                                <button type="button" class="text-button danger" @onclick="() => cart.Remove(line)">Remove</button>
+                            </div>
+                            @if (line.Quantity > line.Product.StockQuantity)
+                            {
+                                <p class="cart-stock-warning">Only @line.Product.StockQuantity in stock.</p>
+                            }
+                        </li>
+                    }
+                </ul>
+                <div class="cart-total">
+                    <span>Estimated total</span>
+                    <strong>@FormatMoney(cart.Sum(line => line.Total))</strong>
+                </div>
+            }
+        </section>
     </div>
-    <span class="badge text-bg-secondary">Planned</span>
 </div>
+
+@code {
+    private readonly CancellationTokenSource cancellationTokenSource = new();
+    private readonly ProductParamModel param = new();
+    private readonly List<CartLine> cart = [];
+    private List<CategoryModel> categories = [];
+    private PagedResult<ProductModel> productsPage = new();
+    private string? searchText;
+    private string? errorMessage;
+    private bool isLoading = true;
+    private bool isLoadingCategories = true;
+    private string? categoryErrorMessage;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Task.WhenAll(LoadProductsAsync(), LoadCategoriesAsync());
+            StateHasChanged();
+        }
+    }
+
+    private Task ApplyFiltersAsync()
+    {
+        param.Search = searchText;
+        param.Page = 1;
+        return LoadProductsAsync();
+    }
+
+    private Task ChangePageAsync(int offset)
+    {
+        param.Page = productsPage.Page + offset;
+        return LoadProductsAsync();
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        isLoadingCategories = true;
+        categoryErrorMessage = null;
+        var cancellationToken = cancellationTokenSource.Token;
+
+        try
+        {
+            var result = await CategoriesClient.GetCategoriesAsync(cancellationToken);
+            if (result.IsSuccess && result.Data is { } data)
+            {
+                categories = data;
+            }
+            else
+            {
+                categoryErrorMessage = string.IsNullOrWhiteSpace(result.Message) ? "Could not load categories." : result.Message;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (ApiException exception)
+        {
+            categoryErrorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoadingCategories = false;
+        }
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        var cancellationToken = cancellationTokenSource.Token;
+
+        try
+        {
+            var result = await ProductsClient.GetProductsPagingAsync(param, cancellationToken);
+            if (result.IsSuccess && result.Data is { } data)
+            {
+                productsPage = data;
+                foreach (var product in data.Items)
+                {
+                    if (FindCartLine(product.Id) is { } line)
+                    {
+                        line.Product = product;
+                    }
+                }
+            }
+            else
+            {
+                errorMessage = string.IsNullOrWhiteSpace(result.Message) ? "Could not load products." : result.Message;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (ApiException exception)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private CartLine? FindCartLine(int productId) =>
+        cart.Find(line => line.Product.Id == productId);
+
+    private void AddProduct(ProductModel product)
+    {
+        var line = FindCartLine(product.Id);
+        if (line is not null)
+        {
+            if (line.Quantity < product.StockQuantity)
+            {
+                line.Quantity++;
+            }
+        }
+        else if (product.StockQuantity > 0)
+        {
+            cart.Add(new CartLine(product));
+        }
+    }
+
+    private static void SetQuantity(CartLine line, int quantity) =>
+        line.Quantity = Math.Clamp(quantity, 1, Math.Max(1, line.Product.StockQuantity));
+
+    private static string FormatMoney(decimal amount) => $"{amount:N2} MMK";
+
+    public void Dispose()
+    {
+        cancellationTokenSource.Cancel();
+        cancellationTokenSource.Dispose();
+    }
+
+    private class CartLine(ProductModel product)
+    {
+        public ProductModel Product { get; set; } = product;
+        public int Quantity { get; set; } = 1;
+        public decimal Total => Product.Price * Quantity;
+    }
+}
