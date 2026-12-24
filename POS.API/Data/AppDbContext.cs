@@ -126,10 +126,14 @@ public class AppDbContext : DbContext
             entity.HasQueryFilter(e => CurrentBusinessId > 0 && e.BusinessId == CurrentBusinessId);
             entity.HasOne<Business>().WithMany().HasForeignKey(e => e.BusinessId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(sale => sale.Cashier).WithMany()
+                .HasForeignKey(sale => new { sale.BusinessId, sale.CashierId })
+                .HasPrincipalKey(user => new { user.BusinessId, user.Id })
+                .OnDelete(DeleteBehavior.Restrict);
 
-            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.Amount).HasColumnType("decimal(11, 2)");
             entity.Property(e => e.InvoiceNo)
-                .HasMaxLength(10)
+                .HasMaxLength(14)
                 .IsUnicode(false);
         });
 

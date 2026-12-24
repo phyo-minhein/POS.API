@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using POS.API.Dtos.Sales;
 using POS.API.ViewModels;
 using POS.Data;
 using POS.Models;
@@ -7,6 +9,9 @@ namespace POS.API.Services;
 
 public class SaleService
 {
+    private const decimal MaxSaleAmount = 999_999_999m;
+    private const string MaxSaleAmountError = "The sale total cannot exceed 999,999,999 MMK.";
+
     private readonly AppDbContext _db;
 
     public SaleService(AppDbContext db)
@@ -75,43 +80,112 @@ public class SaleService
         return model;
     }
 
-    public async Task<Result<SaleViewModel>> CreateSaleAsync(SaleViewModel sale)
+    public async Task<Result<SaleResponseDto>> CreateSaleAsync(
+        CreateSaleDto request, int cashierId, CancellationToken cancellationToken)
     {
-        if (!await HasBusinessProductsAsync(sale.SaleDetails))
+        if (request.Items.Any(item => item is null))
         {
-            return Result<SaleViewModel>.ValidationError("One or more products do not exist in your business.");
+            return Result<SaleResponseDto>.ValidationError("Every sale item must specify a product and quantity.");
         }
 
-        Result<SaleViewModel> model;
-        var entity = new Sale
+        var productIds = request.Items.Select(item => item.ProductId).Distinct().ToList();
+        if (productIds.Count != request.Items.Count)
+        {
+            return Result<SaleResponseDto>.ValidationError("Combine quantities for the same product on one line.");
+        }
+
+        var cashierExists = cashierId > 0 && await _db.Users.AnyAsync(
+            user => user.Id == cashierId && user.BusinessId == _db.CurrentBusinessId && user.IsActive,
+            cancellationToken);
+        if (!cashierExists)
+        {
+            return Result<SaleResponseDto>.ValidationError("Your account is no longer active for this business.");
+        }
+
+        var products = await _db.Products.AsNoTracking()
+            .Where(product => productIds.Contains(product.ProductId))
+            .ToDictionaryAsync(product => product.ProductId, cancellationToken);
+        if (products.Count != productIds.Count)
+        {
+            return Result<SaleResponseDto>.ValidationError("One or more products do not exist in your business.");
+        }
+
+        var sale = new Sale
         {
             BusinessId = _db.CurrentBusinessId,
-            InvoiceNo = sale.InvoiceNo,
-            Date = sale.Date,
-            Amount = sale.Amount,
-            SaleDetails = sale.SaleDetails
-                .Select(d => new SaleDetail
-                {
-                    BusinessId = _db.CurrentBusinessId,
-                    Lno = d.Lno,
-                    ProductId = d.ProductId,
-                    Quantity = d.Quantity,
-                    Price = d.Price
-                })
-                .ToList()
+            CashierId = cashierId,
+            Date = DateTime.UtcNow
         };
-
-        await _db.Sales.AddAsync(entity);
-        await _db.SaveChangesAsync();
-
-        sale.SaleId = entity.SaleId;
-        foreach (var detail in sale.SaleDetails)
+        var items = new List<SaleItemResponseDto>();
+        foreach (var item in request.Items)
         {
-            detail.SaleId = entity.SaleId;
+            var product = products[item.ProductId];
+            if (product.StockQuantity < item.Quantity)
+            {
+                return Result<SaleResponseDto>.ConflictError(
+                    $"Only {product.StockQuantity} of {product.ProductName} are in stock.");
+            }
+
+            var lineTotal = item.Quantity * product.Price;
+            sale.Amount += lineTotal;
+            sale.SaleDetails.Add(new SaleDetail
+            {
+                BusinessId = sale.BusinessId,
+                Lno = sale.SaleDetails.Count + 1,
+                ProductId = item.ProductId,
+                Quantity = item.Quantity,
+                Price = product.Price
+            });
+            items.Add(new SaleItemResponseDto
+            {
+                ProductId = item.ProductId,
+                ProductName = product.ProductName,
+                Quantity = item.Quantity,
+                UnitPrice = product.Price,
+                LineTotal = lineTotal
+            });
         }
 
-        model = Result<SaleViewModel>.Success("Sale created successfully", sale);
-        return model;
+        if (sale.Amount > MaxSaleAmount)
+        {
+            return Result<SaleResponseDto>.ValidationError(MaxSaleAmountError);
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Deduct stock in the same order for every sale, even when carts list products differently.
+        foreach (var detail in sale.SaleDetails.OrderBy(detail => detail.ProductId))
+        {
+            var updated = await _db.Products
+                .Where(product => product.ProductId == detail.ProductId &&
+                                  product.StockQuantity >= detail.Quantity &&
+                                  product.Price == detail.Price)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    product => product.StockQuantity, product => product.StockQuantity - detail.Quantity),
+                    cancellationToken);
+
+            if (updated == 0)
+            {
+                return Result<SaleResponseDto>.ConflictError(
+                    $"The price or stock changed for {products[detail.ProductId].ProductName}. Review the cart and try again.");
+            }
+        }
+
+        _db.Sales.Add(sale);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        sale.InvoiceNo = "INV-" + sale.SaleId.ToString("D10", CultureInfo.InvariantCulture);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return Result<SaleResponseDto>.Success("Sale created successfully", new SaleResponseDto
+        {
+            SaleId = sale.SaleId,
+            InvoiceNo = sale.InvoiceNo,
+            Date = sale.Date,
+            Total = sale.Amount,
+            Items = items
+        });
     }
 
     public async Task<Result<SaleViewModel>> UpdateSaleAsync(int id, SaleViewModel sale)
@@ -121,6 +195,11 @@ public class SaleService
         if (entity is null)
         {
             return Result<SaleViewModel>.NotFoundError("Sale not found");
+        }
+
+        if (sale.Amount > MaxSaleAmount)
+        {
+            return Result<SaleViewModel>.ValidationError(MaxSaleAmountError);
         }
 
         if (!await HasBusinessProductsAsync(sale.SaleDetails))

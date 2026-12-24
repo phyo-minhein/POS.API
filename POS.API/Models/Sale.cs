@@ -9,6 +9,10 @@ public class Sale
 
     public int SaleId { get; set; }
 
+    public int? CashierId { get; set; }
+
+    public User? Cashier { get; set; }
+
     public DateTime Date { get; set; }
 
     public string InvoiceNo { get; set; } = string.Empty;

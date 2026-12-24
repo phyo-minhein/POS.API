@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using POS.API.Dtos.Sales;
 using POS.API.Services;
 using POS.API.ViewModels;
 
@@ -32,10 +34,10 @@ namespace POS.API.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateSale(SaleViewModel sale)
+        public async Task<IActionResult> CreateSaleAsync(CreateSaleDto sale, CancellationToken cancellationToken)
         {
-            var result = await _saleService.CreateSaleAsync(sale);
-            return Execute<SaleViewModel>(result);
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var cashierId);
+            return Execute(await _saleService.CreateSaleAsync(sale, cashierId, cancellationToken));
         }
 
         [HttpPut("{id}")]

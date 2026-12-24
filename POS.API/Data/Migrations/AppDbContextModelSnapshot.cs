@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214183727_OneUserOneRole";
+    public override string LastMigrationId => "20261224185129_AddCheckoutSaleFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -163,9 +163,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(saleId);
 
                 b.Property<decimal>("Amount")
-                    .HasColumnType("decimal(10, 2)");
+                    .HasColumnType("decimal(11, 2)");
 
                 b.Property<int>("BusinessId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("CashierId")
                     .HasColumnType("int");
 
                 b.Property<DateTime>("Date")
@@ -173,11 +176,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("InvoiceNo")
                     .IsRequired()
-                    .HasMaxLength(10)
+                    .HasMaxLength(14)
                     .IsUnicode(false)
-                    .HasColumnType("varchar(10)");
+                    .HasColumnType("varchar(14)");
 
                 b.HasKey("SaleId");
+
+                b.HasIndex("BusinessId", "CashierId");
 
                 b.ToTable("Sale");
             });
@@ -249,8 +254,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("BusinessId");
-
                 b.HasIndex("NormalizedEmail")
                     .IsUnique();
 
@@ -306,6 +309,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("BusinessId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("POS.Models.User", "Cashier")
+                    .WithMany()
+                    .HasForeignKey("BusinessId", "CashierId")
+                    .HasPrincipalKey("BusinessId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Cashier");
             });
 
         modelBuilder.Entity("POS.Models.SaleDetail", b =>
