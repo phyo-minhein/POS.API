@@ -26,12 +26,12 @@ public class AccessTokenService
         cancellationToken.ThrowIfCancellationRequested();
 
         var authInfo = _authInfoStore.AuthInfo;
-        if (_isLoggingOut || authInfo is null || string.IsNullOrWhiteSpace(authInfo.AccessToken))
+        if (_isLoggingOut || authInfo is null)
         {
             throw new ApiException("Please log in to continue.", HttpStatusCode.Unauthorized);
         }
 
-        if (authInfo.ExpiresAtUtc > DateTime.UtcNow)
+        if (!string.IsNullOrWhiteSpace(authInfo.AccessToken) && authInfo.ExpiresAtUtc > DateTime.UtcNow)
         {
             return Task.FromResult(authInfo.AccessToken);
         }

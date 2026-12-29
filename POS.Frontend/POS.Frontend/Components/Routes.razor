@@ -1,6 +1,15 @@
 ﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
-        @if (IsPublicPage(routeData.PageType) || !string.IsNullOrWhiteSpace(AuthInfoStore.AuthInfo?.AccessToken))
+        @{
+            var isLoginPage = routeData.PageType == typeof(Pages.Login);
+            var isPublicPage = IsPublicPage(routeData.PageType);
+        }
+
+        @if (!isSessionRestored && (isLoginPage || !isPublicPage))
+        {
+            <p class="m-3" role="status">Restoring your session...</p>
+        }
+        else if (isPublicPage || !string.IsNullOrWhiteSpace(AuthInfoStore.AuthInfo?.AccessToken))
         {
             @if (RequiresAdmin(routeData.PageType) && !AuthInfoStore.IsAdmin)
             {
@@ -16,15 +25,6 @@
                 <FocusOnNavigate RouteData="routeData" Selector="h1" />
             }
         }
-        else if (!isSessionRestored)
-        {
-            <p class="m-3" role="status">Restoring your session...</p>
-        }
-        else if (restoreError is not null)
-        {
-            <p class="alert alert-danger m-3" role="alert">@restoreError</p>
-            <a class="m-3" href="/login">Go to login</a>
-        }
         else
         {
             <RedirectToLogin />
@@ -33,10 +33,10 @@
 </Router>
 
 @inject AuthInfoStore AuthInfoStore
+@inject AccessTokenService AccessTokenService
 
 @code {
     private bool isSessionRestored;
-    private string? restoreError;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -45,15 +45,28 @@
             try
             {
                 await AuthInfoStore.RestoreAsync();
+                if (IsLoginLocation() && AuthInfoStore.AuthInfo is not null)
+                {
+                    await AccessTokenService.GetAccessTokenAsync(CancellationToken.None);
+                    isSessionRestored = true;
+                    Navigation.NavigateTo("/dashboard");
+                    return; // Let navigation render the dashboard instead of rerendering the login page.
+                }
             }
-            catch (InvalidOperationException exception)
+            catch (Exception exception) when (exception is ApiException or InvalidOperationException)
             {
-                restoreError = exception.Message;
+                // Let the login form render if the saved session cannot be restored.
             }
 
             isSessionRestored = true;
             StateHasChanged();
         }
+    }
+
+    private bool IsLoginLocation()
+    {
+        var path = Navigation.ToBaseRelativePath(new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path));
+        return path.Length == 0 || path.TrimEnd('/').Equals("login", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsPublicPage(Type pageType) =>
